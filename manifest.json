@@ -1,6 +1,6 @@
 {
-  "name": "NewsDesk",
-  "short_name": "NewsDesk",
+  "name": "Morris News Desk",
+  "short_name": "Morris News Desk",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#111114",

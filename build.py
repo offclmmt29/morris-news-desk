@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the NewsDesk website into the `site/` folder.
+"""Builds the Morris News Desk website into the `site/` folder.
 
 GitHub Actions runs this at 7 AM, 7 PM and 9 PM Philippine time
 (see .github/workflows/update.yml). You can also run it yourself:

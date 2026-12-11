@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NewsDesk: collects news articles and videos from RSS/YouTube feeds into one page.
+"""Morris News Desk: collects news articles and videos from RSS/YouTube feeds into one page.
 
 Run:  python3 newsdesk.py      then open http://localhost:8765
 No extra packages needed (Python 3.8+ standard library only).
@@ -193,7 +193,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"NewsDesk running at http://localhost:{PORT}  (Ctrl+C to stop)")
+    print(f"Morris News Desk running at http://localhost:{PORT}  (Ctrl+C to stop)")
     def next_run():
         now = datetime.now()
         runs = []
