@@ -72,6 +72,29 @@
   .hero .title { font-size: 26px; }
   .hero .summary { -webkit-line-clamp: 5; font-size: 15px; }
   @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } .hero .thumb { min-height: 200px; } }
+  /* Phones: one slim bar; filters drop down from the menu button */
+  .mobile-only { display: none; }
+  @media (max-width: 760px) {
+    .bar { padding: 10px 14px; gap: 8px; flex-wrap: nowrap; }
+    .logo { font-size: 19px; margin-right: auto; white-space: nowrap; }
+    .mobile-only { display: inline-flex; }
+    #refresh .label { display: none; }
+    #refresh { padding: 7px 11px; }
+    .bar > #region, .bar > #tabs, .bar > .search, .bar > #source, .chips { display: none; }
+    #menuBtn { align-items: center; gap: 6px; max-width: 150px; padding: 7px 10px; }
+    #menuLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #menuBtn .caret { transition: transform .15s; }
+    header.open #menuBtn { border-color: var(--accent); }
+    header.open #menuBtn .caret { transform: rotate(180deg); }
+    header.open .bar { flex-wrap: wrap; }
+    header.open .bar > #region, header.open .bar > #tabs { display: flex; width: 100%; order: 10; }
+    header.open #region button, header.open #tabs button { flex: 1; font-size: 13px; padding: 7px 4px; }
+    header.open .bar > .search { display: block; width: 100%; order: 11; flex: none; }
+    header.open .bar > #source { display: block; width: 100%; order: 12; }
+    header.open .chips { display: flex; padding: 0 14px 12px; }
+    header.open .chips .status { width: 100%; margin: 4px 0 0; }
+    main { padding: 14px; }
+  }
   .empty { text-align: center; padding: 80px 20px; color: var(--muted); }
   .errors { margin-top: 30px; font-size: 12px; color: var(--muted); }
   .errors summary { cursor: pointer; }
@@ -107,7 +130,8 @@
       <input id="q" type="search" placeholder="Search headlines…  (press / )">
     </label>
     <select id="source"><option value="">All sources</option></select>
-    <button id="refresh" title="Fetch the latest now">↻ Refresh</button>
+    <button id="menuBtn" class="mobile-only" aria-expanded="false" aria-label="Show filters"><span id="menuLabel">🇵🇭 Philippines</span><span class="caret">▾</span></button>
+    <button id="refresh" title="Load the latest news">↻<span class="label"> Refresh</span></button>
   </div>
   <div class="chips" id="chips"><span class="status" id="status">Loading…</span></div>
 </header>
@@ -209,8 +233,26 @@ function card(i, idx, hero) {
   </article>`;
 }
 
+const isPhone = () => matchMedia("(max-width: 760px)").matches;
+function setMenu(open) {
+  document.querySelector("header").classList.toggle("open", open);
+  $("#menuBtn").setAttribute("aria-expanded", open);
+}
+function updateMenuLabel() {
+  const region = {Philippines: "🇵🇭 Philippines", World: "🌍 World", "": "Everything"}[state.region];
+  const type = {article: "Articles", video: "Videos", saved: "Saved"}[state.tab];
+  const parts = [state.tab === "saved" ? "★ Saved" : region, state.cat, state.tab !== "saved" && type, state.source, state.q && "“" + state.q + "”"].filter(Boolean);
+  if (parts.length > 1 && state.region && state.tab !== "saved") {  // a filter is on: flag + filters, e.g. "🇵🇭 Sports · Videos"
+    const [, ...rest] = parts;
+    $("#menuLabel").textContent = (state.region === "World" ? "🌍 " : "🇵🇭 ") + rest.join(" · ");
+  } else {
+    $("#menuLabel").textContent = parts.join(" · ");
+  }
+}
+
 let view = [];
 function render() {
+  updateMenuLabel();
   view = filtered();
   const g = $("#grid");
   g.className = "grid";
@@ -241,6 +283,7 @@ function closeModal() { $("#modal").classList.remove("open"); $("#player").src =
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-open],[data-save],[data-share],[data-c],[data-t],[data-r]");
   if (!t) return;
+  if ((t.dataset.r !== undefined || t.dataset.t || t.classList.contains("chip")) && isPhone()) setMenu(false);
   if (t.dataset.r !== undefined) {
     state.region = t.dataset.r; state.cat = ""; state.source = "";
     localStorage.setItem("nd-region", state.region);
@@ -267,7 +310,14 @@ document.addEventListener("click", e => {
   }
 });
 $("#q").addEventListener("input", e => { state.q = e.target.value; render(); });
-$("#source").addEventListener("change", e => { state.source = e.target.value; render(); });
+$("#source").addEventListener("change", e => { state.source = e.target.value; if (isPhone()) setMenu(false); render(); });
+$("#menuBtn").addEventListener("click", e => { e.stopPropagation(); setMenu(!document.querySelector("header").classList.contains("open")); });
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter") { e.target.blur(); if (isPhone()) setMenu(false); } });
+document.addEventListener("click", e => {  // tapping outside the open menu just closes it
+  if (document.querySelector("header").classList.contains("open") && !e.target.closest("header")) {
+    e.preventDefault(); e.stopPropagation(); setMenu(false);
+  }
+}, true);
 $("#refresh").addEventListener("click", () => load(true));
 $("#mclose").addEventListener("click", closeModal);
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
