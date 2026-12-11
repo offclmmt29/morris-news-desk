@@ -41,6 +41,7 @@
   .iconbtn { border: 0; background: transparent; width: 36px; height: 36px; border-radius: 50%;
     display: inline-grid; place-items: center; color: var(--ink); padding: 0; }
   .iconbtn:hover { background: var(--hover); }
+  a.iconbtn { text-decoration: none; }
   .iconbtn svg { width: 20px; height: 20px; }
 
   /* Region tabs: underline style */
@@ -79,7 +80,7 @@
   .title { display: block; margin: 4px 0 2px; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--ink);
     text-decoration: none; cursor: pointer; }
   .summary { margin: 10px 0 0; color: var(--ink); opacity: .78; font-size: 14.5px; line-height: 1.45; }
-  .media { position: relative; margin-top: 10px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line);
+  .media { display: block; position: relative; margin-top: 10px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line);
     aspect-ratio: 16/9; background: var(--chip); cursor: pointer; max-width: 100%; }
   .media img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .play { position: absolute; inset: 0; display: grid; place-items: center; }
@@ -252,19 +253,19 @@ function card(i, idx) {
   const isVid = i.type === "video" && i.videoId;
   const isSaved = !!saved[key(i)];
   const media = i.image
-    ? `<div class="media" data-open="${idx}"><img src="${esc(i.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">${isVid ? '<div class="play"><i></i></div>' : ""}</div>`
+    ? `<a class="media" href="${esc(i.link)}" target="_blank" rel="noopener" data-open="${idx}"><img src="${esc(i.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">${isVid ? '<div class="play"><i></i></div>' : ""}</a>`
     : "";
   return `<article class="post ${read[key(i)] ? "read" : ""}">
     <div class="avatar" aria-hidden="true">${esc(initials(i.source))}</div>
     <div class="content">
       <div class="meta"><b>${esc(i.source)}</b><span class="time">${ago(i.published)}</span><span class="tag">· ${isVid ? "Video" : esc(i.category)}</span></div>
-      <a class="title" data-open="${idx}">${esc(i.title)}</a>
+      <a class="title" href="${esc(i.link)}" target="_blank" rel="noopener" data-open="${idx}">${esc(i.title)}</a>
       ${media}
       ${i.summary ? `<p class="summary">${esc(i.summary)}</p>` : ""}
       <div class="actions">
         <button class="iconbtn" data-save="${idx}" title="${isSaved ? "Remove from saved" : "Save"}" aria-label="Save">${isSaved ? ICON.saved : ICON.save}</button>
         <button class="iconbtn" data-share="${idx}" title="Copy link" aria-label="Copy link">${ICON.link}</button>
-        <button class="iconbtn" data-open="${idx}" title="${isVid ? "Play" : "Open article"}" aria-label="Open">${ICON.open}</button>
+        <a class="iconbtn" href="${esc(i.link)}" target="_blank" rel="noopener" data-open="${idx}" title="${isVid ? "Play" : "Open article"}" aria-label="Open">${ICON.open}</a>
       </div>
     </div>
   </article>`;
@@ -299,17 +300,17 @@ function render() {
   g.innerHTML = view.slice(0, 300).map(card).join("");
 }
 
-function open(i) {
+// Articles open through their real link (the browser does it); videos play here instead.
+function openStory(i, el, e) {
   read[key(i)] = 1; store.set("nd-read", read);
+  el.closest(".post")?.classList.add("read");
   if (i.type === "video" && i.videoId) {
+    e.preventDefault();
     $("#mtitle").textContent = i.title;
     $("#mlink").href = i.link;
     $("#player").src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(i.videoId)}?autoplay=1`;
     $("#modal").classList.add("open");
-  } else {
-    window.open(i.link, "_blank", "noopener");
   }
-  render();
 }
 function closeModal() { $("#modal").classList.remove("open"); $("#player").src = ""; }
 
@@ -334,7 +335,7 @@ document.addEventListener("click", e => {
   }
   const i = view[+(t.dataset.open ?? t.dataset.save ?? t.dataset.share)];
   if (!i) return;
-  if (t.dataset.open !== undefined) open(i);
+  if (t.dataset.open !== undefined) openStory(i, t, e);
   else if (t.dataset.save !== undefined) {
     if (saved[key(i)]) delete saved[key(i)]; else saved[key(i)] = i;
     store.set("nd-saved", saved); render();
