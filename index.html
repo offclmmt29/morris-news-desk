@@ -76,10 +76,9 @@
   .meta { display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 1.2; }
   .meta b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta .time, .meta .tag { color: var(--faint); white-space: nowrap; }
-  .title { display: block; margin: 4px 0 2px; font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--ink);
+  .title { display: block; margin: 4px 0 2px; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--ink);
     text-decoration: none; cursor: pointer; }
-  .summary { margin: 0; color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical; overflow: hidden; }
+  .summary { margin: 10px 0 0; color: var(--ink); opacity: .78; font-size: 14.5px; line-height: 1.45; }
   .media { position: relative; margin-top: 10px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line);
     aspect-ratio: 16/9; background: var(--chip); cursor: pointer; max-width: 100%; }
   .media img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -260,8 +259,8 @@ function card(i, idx) {
     <div class="content">
       <div class="meta"><b>${esc(i.source)}</b><span class="time">${ago(i.published)}</span><span class="tag">· ${isVid ? "Video" : esc(i.category)}</span></div>
       <a class="title" data-open="${idx}">${esc(i.title)}</a>
-      ${isVid ? "" : `<p class="summary">${esc(i.summary)}</p>`}
       ${media}
+      ${i.summary ? `<p class="summary">${esc(i.summary)}</p>` : ""}
       <div class="actions">
         <button class="iconbtn" data-save="${idx}" title="${isSaved ? "Remove from saved" : "Save"}" aria-label="Save">${isSaved ? ICON.saved : ICON.save}</button>
         <button class="iconbtn" data-share="${idx}" title="Copy link" aria-label="Copy link">${ICON.link}</button>

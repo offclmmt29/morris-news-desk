@@ -44,6 +44,63 @@ def strip_html(text, limit=280):
     return text[:limit] + ("…" if len(text) > limit else "")
 
 
+VIDEO_JUNK = re.compile(r"subscribe|follow us|like us|facebook|twitter|instagram|tiktok|youtube|viber|http|www\.|"
+                        r"#\w|watch (more|the full|full|live|our)|news programs|mondays to fridays|visit |download|"
+                        r"for more|join (this|our)|\bapp\b|iwant|healthy debate|abusive language|"
+                        r"breaking news and stories|livestream|stream |episodes|channel|notifications|"
+                        r"\d{1,2}:\d{2}\s*([ap]m)?\s*-\s*\d{1,2}:\d{2}|saturday & sunday|[►▶☛👉📲]", re.I)
+ABBREV = ("Atty Fr Dr Mr Mrs Ms Sen Rep Gen Col Gov Pres Sec Usec Asec Engr Sr Jr St No Brgy Hon Lt Sgt Maj Capt "
+          "Supt Prof Vs vs Inc Co Corp Jan Feb Mar Apr Jun Jul Aug Sep Sept Oct Nov Dec Mt Ave Blvd").split()
+SENT_END = re.compile(r"(?<=[.!?”\"])\s+(?=[A-Z“\"'(])")
+
+
+def split_sentences(text):
+    parts, buf = [], ""
+    for piece in SENT_END.split(text):
+        buf = (buf + " " + piece).strip()
+        last = re.search(r"(\b[\w.]+)\.$", buf)
+        if last and (last.group(1).split(".")[-1] in ABBREV or len(last.group(1)) == 1):
+            continue  # "Atty." / "Fr." / "J." is not the end of a sentence
+        parts.append(buf)
+        buf = ""
+    if buf:
+        parts.append(buf)
+    return parts
+
+
+def context(raw, is_video=False, max_sentences=3, limit=420):
+    """The 2-3 most useful opening sentences of an article or video description."""
+    cut_by_feed = bool(re.search(r"\[(…|\.\.\.|&#8230;)\]|(…|\.\.\.)\s*$", raw or ""))
+    text = re.sub(r"<(br|/p|p|/li)\b[^>]*>", "\n", raw or "", flags=re.I)
+    text = html.unescape(re.sub(r"<[^>]+>", " ", text))
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    if is_video:  # drop promo lines: links, hashtags, "subscribe", social handles, TV schedules
+        lines = [l for l in lines if not VIDEO_JUNK.search(l)]
+    text = " ".join(lines)
+    text = re.sub(r"https?://\S+|www\.\S+|#\w+|[=_*~\-]{3,}|\|\s*(via|video by|photo by|reporting by)\b.*?(?=$|\.)", "", text, flags=re.I)
+    text = re.sub(r"The post .*? appeared first on .*?\.|Continue reading.*|Read more.*|\[(…|\.\.\.)\]", "", text, flags=re.I)
+    text = re.sub(r"\s+", " ", text).strip(" |-–—")
+    if not re.search(r"[A-Za-z]{3}", text):
+        return ""
+    out, count = "", 0
+    for sent in split_sentences(text):
+        if is_video and (VIDEO_JUNK.search(sent) or sent.endswith(":")):
+            continue
+        if re.match(r"(ALSO )?READ( MORE)?:|RELATED:|WATCH:", sent, re.I):
+            break  # the rest is a link to another story
+        if out and len(out) + len(sent) > limit:
+            break
+        out = (out + " " + sent).strip()
+        count += 1
+        if count >= max_sentences:
+            break
+    if len(out) > limit + 40:
+        out, cut_by_feed = out[:limit].rsplit(" ", 1)[0], True
+    if out and (cut_by_feed or out != text or out[-1].isalnum()) and out[-1] not in ".!?”\"…)":
+        out += "…"
+    return out
+
+
 def first_img(text):
     m = re.search(r'<img[^>]+src=["\']([^"\']+)', text or "")
     return m.group(1) if m else ""
@@ -100,7 +157,7 @@ def fetch(feed):
             items.append({**base,
                           "title": html.unescape(text_of(e, "atom:title")),
                           "link": link,
-                          "summary": strip_html(summary),
+                          "summary": context(summary, is_video=bool(vid)),
                           "image": thumb,
                           "videoId": vid,
                           "published": parse_date(text_of(e, "atom:published") or text_of(e, "atom:updated"))})
@@ -118,13 +175,16 @@ def fetch(feed):
             items.append({**base,
                           "title": html.unescape(text_of(it, "title")),
                           "link": link,
-                          "summary": strip_html(desc or content),
+                          "summary": context(desc if len(strip_html(desc, 10**6)) >= 200 or not content else content),
                           "image": media_thumb(it) or first_img(content) or first_img(desc),
                           "videoId": vid,
                           "published": parse_date(text_of(it, "pubDate") or text_of(it, "dc:date"))})
     fix = feed.get("fix_utc_offset_hours")
     now = time.time()
+    norm = lambda t: re.sub(r"\W+", "", t).lower()
     for i in items:
+        if norm(i["summary"].rstrip("…")) and norm(i["title"]).startswith(norm(i["summary"].rstrip("…"))[:60]):
+            i["summary"] = ""  # the "context" only repeated the headline
         if fix and i["published"] > now + 300:  # feed wrote local time but labeled it UTC
             i["published"] -= fix * 3600
         i["published"] = min(i["published"], now)  # never show a story as from the future
