@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NewsDesk</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NewsDesk">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0284c7">
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1b1b1f; --muted: #6b6b75; --line: #e4e2dc;
+    --accent: #0284c7; --accent-soft: #e0f2fe; --on-accent: #ffffff; --chip: #efede8; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111114; --panel: #1a1a1f; --ink: #ececf1; --muted: #9a9aa6; --line: #2a2a31;
+      --accent: #7dd3fc; --accent-soft: #0c2533; --on-accent: #082f49; --chip: #24242b; --shadow: none; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1280px; margin: 0 auto; padding: 14px 20px 10px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .logo { font: 700 22px/1 Georgia, "Times New Roman", serif; letter-spacing: -.5px; margin-right: 6px; }
+  .logo span { color: var(--accent); }
+  .search { flex: 1; min-width: 200px; position: relative; }
+  .search input { width: 100%; padding: 9px 12px 9px 34px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); font-size: 14px; outline: none; }
+  .search input:focus { border-color: var(--accent); }
+  .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); opacity: .5; }
+  select, button { font: inherit; font-size: 14px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); padding: 8px 12px; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--muted); }
+  .tabs { display: flex; gap: 4px; background: var(--chip); padding: 3px; border-radius: 11px; }
+  .tabs button { border: 0; background: transparent; padding: 6px 12px; border-radius: 8px; color: var(--muted); }
+  .tabs button.on { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); font-weight: 600; }
+  .chips { max-width: 1280px; margin: 0 auto; padding: 0 20px 12px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip { border: 0; background: var(--chip); color: var(--muted); padding: 5px 12px; border-radius: 99px; font-size: 13px; }
+  .chip.on { background: var(--accent); color: var(--on-accent); }
+  .status { margin-left: auto; font-size: 12px; color: var(--muted); }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    display: flex; flex-direction: column; box-shadow: var(--shadow); transition: transform .12s; }
+  .card:hover { transform: translateY(-2px); }
+  .card.read { opacity: .55; }
+  .thumb { position: relative; aspect-ratio: 16/9; background: var(--chip); cursor: pointer; overflow: hidden; }
+  .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .thumb.none { display: grid; place-items: center; font: 700 28px Georgia, serif; color: var(--muted); }
+  .play { position: absolute; inset: 0; display: grid; place-items: center; }
+  .play i { width: 54px; height: 54px; border-radius: 50%; background: rgba(0,0,0,.65); display: grid; place-items: center; }
+  .play i::after { content: ""; border-left: 16px solid #fff; border-top: 10px solid transparent; border-bottom: 10px solid transparent; margin-left: 4px; }
+  .badge { position: absolute; top: 10px; left: 10px; background: var(--accent); color: var(--on-accent); font-size: 11px;
+    font-weight: 700; padding: 3px 8px; border-radius: 6px; letter-spacing: .3px; text-transform: uppercase; }
+  .body { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .meta { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .meta b { color: var(--accent); font-weight: 600; }
+  .title { font: 600 17px/1.3 Georgia, "Times New Roman", serif; margin: 0; color: var(--ink); text-decoration: none; cursor: pointer; }
+  .title:hover { color: var(--accent); }
+  .summary { font-size: 13.5px; color: var(--muted); margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .actions { margin-top: auto; display: flex; gap: 6px; padding-top: 6px; }
+  .actions button { font-size: 12px; padding: 5px 10px; border-radius: 8px; }
+  .actions button.saved { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .hero { grid-column: 1 / -1; display: grid; grid-template-columns: 1.4fr 1fr; }
+  .hero .thumb { aspect-ratio: auto; min-height: 300px; }
+  .hero .title { font-size: 26px; }
+  .hero .summary { -webkit-line-clamp: 5; font-size: 15px; }
+  @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } .hero .thumb { min-height: 200px; } }
+  .empty { text-align: center; padding: 80px 20px; color: var(--muted); }
+  .errors { margin-top: 30px; font-size: 12px; color: var(--muted); }
+  .errors summary { cursor: pointer; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.8); display: none; place-items: center; z-index: 10; padding: 20px; }
+  .modal.open { display: grid; }
+  .modal-box { width: min(1000px, 100%); }
+  .modal iframe { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 12px; background: #000; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; color: #fff; margin-bottom: 10px; gap: 12px; }
+  .modal-head a { color: #7dd3fc; font-size: 13px; }
+  .modal-head button { background: transparent; color: #fff; border-color: #555; }
+  .loading { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+  .sk { height: 300px; border-radius: 14px; background: linear-gradient(90deg, var(--chip), var(--panel), var(--chip)); background-size: 200% 100%; animation: sh 1.3s infinite; }
+  @keyframes sh { to { background-position: -200% 0; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo">News<span>Desk</span></div>
+    <div class="tabs" id="region">
+      <button data-r="Philippines">🇵🇭 Philippines</button>
+      <button data-r="World">🌍 World</button>
+      <button data-r="">Everything</button>
+    </div>
+    <div class="tabs" id="tabs">
+      <button data-t="all" class="on">All</button>
+      <button data-t="article">Articles</button>
+      <button data-t="video">Videos</button>
+      <button data-t="saved">Saved</button>
+    </div>
+    <label class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search headlines…  (press / )">
+    </label>
+    <select id="source"><option value="">All sources</option></select>
+    <button id="refresh" title="Fetch the latest now">↻ Refresh</button>
+  </div>
+  <div class="chips" id="chips"><span class="status" id="status">Loading…</span></div>
+</header>
+
+<main>
+  <div id="grid" class="loading">
+    <div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div>
+  </div>
+  <details class="errors" id="errors" hidden><summary></summary><ul></ul></details>
+</main>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div class="modal-head"><strong id="mtitle"></strong><span><a id="mlink" target="_blank" rel="noopener">Open on YouTube ↗</a> <button id="mclose">Close ✕</button></span></div>
+    <iframe id="player" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+  </div>
+</div>
+
+<script>
+const state = { items: [], tab: "all", cat: "", source: "", q: "", region: localStorage.getItem("nd-region") ?? "Philippines" };
+const inRegion = i => !state.region || (i.region || "World") === state.region;
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+};
+let saved = store.get("nd-saved"), read = store.get("nd-read");
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const key = i => i.link || i.title;
+
+function ago(ts) {
+  if (!ts) return "";
+  const s = Date.now() / 1000 - ts;
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.floor(s / 60) + "m ago";
+  if (s < 86400) return Math.floor(s / 3600) + "h ago";
+  return Math.floor(s / 86400) + "d ago";
+}
+
+async function load(force) {
+  $("#status").textContent = "Fetching news…";
+  try {
+    const r = await fetch("news.json?" + (force ? "refresh=1&" : "") + "t=" + Date.now());
+    const d = await r.json();
+    state.items = d.items;
+    $("#status").textContent = `${d.count} stories from ${d.sources - d.errors.length}/${d.sources} sources · updated ${new Date(d.fetchedAt * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}` +
+      (d.nextUpdate ? ` · next update ${new Date(d.nextUpdate * 1000).toLocaleString([], {weekday: new Date(d.nextUpdate * 1000).toDateString() === new Date().toDateString() ? undefined : "short", hour: "numeric", minute: "2-digit"})}` : "");
+    const err = $("#errors");
+    err.hidden = !d.errors.length;
+    err.querySelector("summary").textContent = `${d.errors.length} source(s) could not be loaded`;
+    err.querySelector("ul").innerHTML = d.errors.map(e => `<li>${esc(e)}</li>`).join("");
+    buildFilters();
+    render();
+  } catch (e) {
+    $("#status").textContent = "Could not load the news. Check your internet connection and tap Refresh.";
+  }
+}
+
+function buildFilters() {
+  document.querySelectorAll("#region button").forEach(b => b.classList.toggle("on", b.dataset.r === state.region));
+  const pool = state.items.filter(inRegion);
+  const cats = [...new Set(pool.map(i => i.category))].sort();
+  $("#chips").innerHTML = [`<button class="chip ${state.cat ? "" : "on"}" data-c="">Top stories</button>`]
+    .concat(cats.map(c => `<button class="chip ${state.cat === c ? "on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`))
+    .join("") + `<span class="status" id="status">${$("#status").textContent}</span>`;
+  const srcs = [...new Set(pool.map(i => i.source))].sort();
+  $("#source").innerHTML = `<option value="">All sources</option>` +
+    srcs.map(s => `<option ${s === state.source ? "selected" : ""}>${esc(s)}</option>`).join("");
+}
+
+function filtered() {
+  const q = state.q.toLowerCase();
+  let list = state.tab === "saved" ? Object.values(saved).sort((a, b) => b.published - a.published) : state.items;
+  return list.filter(i =>
+    (state.tab === "saved" || inRegion(i)) &&
+    (state.tab === "all" || state.tab === "saved" || i.type === state.tab) &&
+    (!state.cat || i.category === state.cat) &&
+    (!state.source || i.source === state.source) &&
+    (!q || (i.title + " " + i.summary + " " + i.source).toLowerCase().includes(q)));
+}
+
+function card(i, idx, hero) {
+  const k = esc(key(i));
+  const isVid = i.type === "video" && i.videoId;
+  const img = i.image
+    ? `<div class="thumb" data-open="${idx}"><img src="${esc(i.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">${isVid ? '<div class="play"><i></i></div>' : ""}${hero ? '<span class="badge">Latest</span>' : ""}</div>`
+    : `<div class="thumb none" data-open="${idx}">${esc(i.source.slice(0, 2))}</div>`;
+  return `<article class="card ${hero ? "hero" : ""} ${read[key(i)] ? "read" : ""}">
+    ${img}
+    <div class="body">
+      <div class="meta"><b>${esc(i.source)}</b>·<span>${isVid ? "▶ Video" : esc(i.category)}</span>·<span>${ago(i.published)}</span></div>
+      <a class="title" data-open="${idx}">${esc(i.title)}</a>
+      <p class="summary">${esc(i.summary)}</p>
+      <div class="actions">
+        <button data-save="${idx}" class="${saved[key(i)] ? "saved" : ""}">${saved[key(i)] ? "★ Saved" : "☆ Save"}</button>
+        <button data-share="${idx}">Copy link</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+let view = [];
+function render() {
+  view = filtered();
+  const g = $("#grid");
+  g.className = "grid";
+  if (!view.length) {
+    g.innerHTML = `<div class="empty" style="grid-column:1/-1">${state.tab === "saved" ? "Nothing saved yet. Tap ☆ Save on any story." : "No stories match."}</div>`;
+    return;
+  }
+  const heroOk = !state.q && state.tab !== "saved";
+  const heroIdx = heroOk ? view.findIndex(i => i.image) : -1;
+  g.innerHTML = view.slice(0, 300).map((i, idx) => card(i, idx, idx === heroIdx)).join("");
+  if (heroIdx > 0) g.prepend(g.children[heroIdx]);
+}
+
+function open(i) {
+  read[key(i)] = 1; store.set("nd-read", read);
+  if (i.type === "video" && i.videoId) {
+    $("#mtitle").textContent = i.title;
+    $("#mlink").href = i.link;
+    $("#player").src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(i.videoId)}?autoplay=1`;
+    $("#modal").classList.add("open");
+  } else {
+    window.open(i.link, "_blank", "noopener");
+  }
+  render();
+}
+function closeModal() { $("#modal").classList.remove("open"); $("#player").src = ""; }
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-open],[data-save],[data-share],[data-c],[data-t],[data-r]");
+  if (!t) return;
+  if (t.dataset.r !== undefined) {
+    state.region = t.dataset.r; state.cat = ""; state.source = "";
+    localStorage.setItem("nd-region", state.region);
+    buildFilters(); return render();
+  }
+  if (t.dataset.t) {
+    state.tab = t.dataset.t;
+    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b === t));
+    return render();
+  }
+  if (t.dataset.c !== undefined && t.classList.contains("chip")) {
+    state.cat = t.dataset.c;
+    document.querySelectorAll(".chip").forEach(b => b.classList.toggle("on", b === t));
+    return render();
+  }
+  const i = view[+(t.dataset.open ?? t.dataset.save ?? t.dataset.share)];
+  if (!i) return;
+  if (t.dataset.open !== undefined) open(i);
+  else if (t.dataset.save !== undefined) {
+    if (saved[key(i)]) delete saved[key(i)]; else saved[key(i)] = i;
+    store.set("nd-saved", saved); render();
+  } else if (t.dataset.share !== undefined) {
+    navigator.clipboard.writeText(i.link).then(() => { t.textContent = "Copied ✓"; setTimeout(() => t.textContent = "Copy link", 1200); });
+  }
+});
+$("#q").addEventListener("input", e => { state.q = e.target.value; render(); });
+$("#source").addEventListener("change", e => { state.source = e.target.value; render(); });
+$("#refresh").addEventListener("click", () => load(true));
+$("#mclose").addEventListener("click", closeModal);
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeModal();
+  if (e.key === "/" && document.activeElement !== $("#q")) { e.preventDefault(); $("#q").focus(); }
+});
+
+load();
+// The server fetches news at 7 AM, 7 PM and 9 PM; the page quietly picks up the new batch.
+setInterval(() => load(), 10 * 60 * 1000);
+</script>
+</body>
+</html>

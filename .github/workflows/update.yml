@@ -1,0 +1,47 @@
+name: Update news
+
+on:
+  schedule:
+    # GitHub uses UTC. Philippine time is UTC+8:
+    - cron: "0 23 * * *"   # 7:00 AM PHT
+    - cron: "0 11 * * *"   # 7:00 PM PHT
+    - cron: "0 13 * * *"   # 9:00 PM PHT
+  workflow_dispatch:        # "Run workflow" button for an update right now
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write            # lets the keep-alive step below re-enable this schedule
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect the news
+        run: python build.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Keep the schedule alive
+        # GitHub pauses schedules in repos with no activity for 60 days; this re-enables it each run.
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable" || true

@@ -1,0 +1,297 @@
+{
+  "_help": "Add or remove sources here. region = Philippines or World. type = article or video. For a YouTube channel use https://www.youtube.com/feeds/videos.xml?channel_id=CHANNEL_ID. fix_utc_offset_hours: for feeds that label local time as UTC (Inquirer does).",
+  "feeds": [
+    {
+      "name": "Rappler",
+      "category": "News",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://www.rappler.com/feed/"
+    },
+    {
+      "name": "Inquirer",
+      "category": "News",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://newsinfo.inquirer.net/feed",
+      "fix_utc_offset_hours": 8
+    },
+    {
+      "name": "Philstar",
+      "category": "News",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://www.philstar.com/rss/headlines"
+    },
+    {
+      "name": "Philstar Nation",
+      "category": "News",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://www.philstar.com/rss/nation"
+    },
+    {
+      "name": "GMA News",
+      "category": "News",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://data.gmanetwork.com/gno/rss/news/feed.xml"
+    },
+    {
+      "name": "Manila Times",
+      "category": "News",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://www.manilatimes.net/news/feed"
+    },
+    {
+      "name": "Inquirer Business",
+      "category": "Business",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://business.inquirer.net/feed",
+      "fix_utc_offset_hours": 8
+    },
+    {
+      "name": "Philstar Business",
+      "category": "Business",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://www.philstar.com/rss/business"
+    },
+    {
+      "name": "GMA Money",
+      "category": "Business",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://data.gmanetwork.com/gno/rss/money/feed.xml"
+    },
+    {
+      "name": "BusinessWorld",
+      "category": "Business",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://www.bworldonline.com/feed/"
+    },
+    {
+      "name": "Inquirer Sports",
+      "category": "Sports",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://sports.inquirer.net/feed",
+      "fix_utc_offset_hours": 8
+    },
+    {
+      "name": "Philstar Sports",
+      "category": "Sports",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://www.philstar.com/rss/sports"
+    },
+    {
+      "name": "GMA Sports",
+      "category": "Sports",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://data.gmanetwork.com/gno/rss/sports/feed.xml"
+    },
+    {
+      "name": "Inquirer Entertainment",
+      "category": "Entertainment",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://entertainment.inquirer.net/feed",
+      "fix_utc_offset_hours": 8
+    },
+    {
+      "name": "Philstar Entertainment",
+      "category": "Entertainment",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://www.philstar.com/rss/entertainment"
+    },
+    {
+      "name": "Inquirer Tech",
+      "category": "Tech",
+      "type": "article",
+      "region": "Philippines",
+      "url": "https://technology.inquirer.net/feed",
+      "fix_utc_offset_hours": 8
+    },
+    {
+      "name": "GMA News (YouTube)",
+      "category": "News",
+      "type": "video",
+      "region": "Philippines",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCqYw-CTd1dU2yGI71sEyqNw"
+    },
+    {
+      "name": "ABS-CBN News",
+      "category": "News",
+      "type": "video",
+      "region": "Philippines",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCE2606prvXQc_noEqKxVJXA"
+    },
+    {
+      "name": "Rappler (YouTube)",
+      "category": "News",
+      "type": "video",
+      "region": "Philippines",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCdnZdQxYXnbN4uWJg96oGxw"
+    },
+    {
+      "name": "INQUIRER.net (YouTube)",
+      "category": "News",
+      "type": "video",
+      "region": "Philippines",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCvRAX-ujvZ0eTMLGG2vki9w"
+    },
+    {
+      "name": "One News PH",
+      "category": "News",
+      "type": "video",
+      "region": "Philippines",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCzEAC4xGrhpShopTYgBhGJA"
+    },
+    {
+      "name": "PTV Philippines",
+      "category": "News",
+      "type": "video",
+      "region": "Philippines",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCJCUbMaY593_4SN1QPG7NFQ"
+    },
+    {
+      "name": "BBC World",
+      "category": "World",
+      "type": "article",
+      "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+      "region": "World"
+    },
+    {
+      "name": "NPR News",
+      "category": "World",
+      "type": "article",
+      "url": "https://feeds.npr.org/1001/rss.xml",
+      "region": "World"
+    },
+    {
+      "name": "Al Jazeera",
+      "category": "World",
+      "type": "article",
+      "url": "https://www.aljazeera.com/xml/rss/all.xml",
+      "region": "World"
+    },
+    {
+      "name": "The Guardian",
+      "category": "World",
+      "type": "article",
+      "url": "https://www.theguardian.com/world/rss",
+      "region": "World"
+    },
+    {
+      "name": "BBC Business",
+      "category": "Business",
+      "type": "article",
+      "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
+      "region": "World"
+    },
+    {
+      "name": "CNBC",
+      "category": "Business",
+      "type": "article",
+      "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+      "region": "World"
+    },
+    {
+      "name": "BBC Technology",
+      "category": "Tech",
+      "type": "article",
+      "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+      "region": "World"
+    },
+    {
+      "name": "Ars Technica",
+      "category": "Tech",
+      "type": "article",
+      "url": "https://feeds.arstechnica.com/arstechnica/index",
+      "region": "World"
+    },
+    {
+      "name": "The Verge",
+      "category": "Tech",
+      "type": "article",
+      "url": "https://www.theverge.com/rss/index.xml",
+      "region": "World"
+    },
+    {
+      "name": "Hacker News",
+      "category": "Tech",
+      "type": "article",
+      "url": "https://hnrss.org/frontpage",
+      "region": "World"
+    },
+    {
+      "name": "BBC Science",
+      "category": "Science",
+      "type": "article",
+      "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+      "region": "World"
+    },
+    {
+      "name": "ScienceDaily",
+      "category": "Science",
+      "type": "article",
+      "url": "https://www.sciencedaily.com/rss/top.xml",
+      "region": "World"
+    },
+    {
+      "name": "BBC Sport",
+      "category": "Sports",
+      "type": "article",
+      "url": "https://feeds.bbci.co.uk/sport/rss.xml",
+      "region": "World"
+    },
+    {
+      "name": "BBC News (YouTube)",
+      "category": "World",
+      "type": "video",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC16niRr50-MSBwiO3YDb3RA",
+      "region": "World"
+    },
+    {
+      "name": "Al Jazeera English",
+      "category": "World",
+      "type": "video",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCNye-wNBqNL5ZzHSJj3l8Bg",
+      "region": "World"
+    },
+    {
+      "name": "DW News",
+      "category": "World",
+      "type": "video",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCknLrEdhRCp1aegoMqRaCZg",
+      "region": "World"
+    },
+    {
+      "name": "Associated Press",
+      "category": "World",
+      "type": "video",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC52X5wxOL_s5yw0dQk7NtgA",
+      "region": "World"
+    },
+    {
+      "name": "CNBC Television",
+      "category": "Business",
+      "type": "video",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCrp_UI8XtuYfpiqluWLD7Lw",
+      "region": "World"
+    },
+    {
+      "name": "The Verge (YouTube)",
+      "category": "Tech",
+      "type": "video",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCddiUEpeqJcYeBxX1IVBKvQ",
+      "region": "World"
+    }
+  ]
+}
