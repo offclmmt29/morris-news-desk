@@ -100,6 +100,8 @@
   .fb-note { font-size: 12px; color: var(--muted); margin: 10px 0 0; text-align: center; }
   .fb-note a { color: inherit; }
   .empty { text-align: center; padding: 80px 20px; color: var(--muted); }
+  .more { display: block; margin: 18px auto; border: 1px solid var(--line); background: var(--bg); border-radius: 999px;
+    padding: 9px 20px; font-size: 14px; font-weight: 500; }
   .errors { margin: 24px 16px; font-size: 12px; color: var(--muted); }
   .errors summary { cursor: pointer; }
   .sk { height: 120px; margin: 14px 16px; border-radius: 10px; background: linear-gradient(90deg, var(--chip), var(--hover), var(--chip));
@@ -130,8 +132,9 @@
     header.open .bar { flex-wrap: wrap; }
     header.open #region { display: flex; }
     header.open .filters { display: flex; }
-    header.open #tabs { width: 100%; order: -1; }
-    header.open #tabs .pill { flex: 1; padding: 7px 4px; }
+    header.open #tabs { width: 100%; order: -1; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; width: calc(100% + 32px); }
+    header.open #tabs::-webkit-scrollbar { display: none; }
+    header.open #tabs .pill { flex: 0 0 auto; padding: 7px 13px; }
     header.open .search, header.open select { width: 100%; flex: none; }
     header.open .chips, header.open .status { display: flex; }
   }
@@ -158,6 +161,7 @@
         <button class="pill" data-t="article">Articles</button>
         <button class="pill" data-t="video">Videos</button>
         <button class="pill" data-t="facebook">Facebook</button>
+        <button class="pill" data-t="viewed">Viewed</button>
         <button class="pill" data-t="saved">Saved</button>
       </div>
       <label class="search">
@@ -185,13 +189,39 @@
 
 <script>
 let fbPages = [];
-const state = { fbPage: 0, items: [], tab: "all", cat: "", source: "", q: "", region: localStorage.getItem("nd-region") ?? "Philippines" };
+const state = { limit: 300, fbPage: 0, items: [], tab: "all", cat: "", source: "", q: "", region: localStorage.getItem("nd-region") ?? "Philippines" };
 const inRegion = i => !state.region || (i.region || "World") === state.region;
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } },
   set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
 };
 let saved = store.get("nd-saved"), read = store.get("nd-read");
+
+// Viewed stories: seen on screen for ~1 second (or opened). They leave the main feed
+// the next time the site is opened or refreshed, never while you're scrolling.
+const VIEWED_DAYS = 7, VIEWED_MAX = 1500;
+let viewed = store.get("nd-viewed");
+(function pruneViewed() {
+  const cutoff = Date.now() - VIEWED_DAYS * 86400000;
+  const keep = Object.entries(viewed).filter(([, v]) => v && v.t >= cutoff).sort((a, b) => b[1].t - a[1].t).slice(0, VIEWED_MAX);
+  viewed = Object.fromEntries(keep); store.set("nd-viewed", viewed);
+})();
+let hiddenKeys = new Set(), statusBase = "", firstLoad = true, saveTimer;
+function startSession() {  // take a fresh snapshot of what has been viewed so far
+  hiddenKeys = new Set(Object.keys(viewed));
+  state.limit = 300;
+  scrollTo(0, 0);
+}
+function markViewed(i) {
+  if (!i || viewed[key(i)]) return;
+  viewed[key(i)] = {t: Date.now(), item: i};
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { store.set("nd-viewed", viewed); updateStatus(); }, 400);
+}
+function updateStatus() {
+  const unread = state.items.filter(i => inRegion(i) && !viewed[key(i)]).length;
+  $("#status").textContent = (state.items.length ? `${unread} unread · ` : "") + statusBase;
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const key = i => i.link || i.title;
@@ -223,8 +253,10 @@ async function load(force) {
     const d = await r.json();
     state.items = d.items;
     fbPages = d.facebook || [];
-    $("#status").textContent = `${d.count} stories from ${d.sources - d.errors.length}/${d.sources} sources · updated ${new Date(d.fetchedAt * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}` +
+    if (force || firstLoad) { startSession(); firstLoad = false; }
+    statusBase = `${d.count} stories from ${d.sources - d.errors.length}/${d.sources} sources · updated ${new Date(d.fetchedAt * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}` +
       (d.nextUpdate ? ` · next update ${new Date(d.nextUpdate * 1000).toLocaleString([], {weekday: new Date(d.nextUpdate * 1000).toDateString() === new Date().toDateString() ? undefined : "short", hour: "numeric", minute: "2-digit"})}` : "");
+    updateStatus();
     const err = $("#errors");
     err.hidden = !d.errors.length;
     err.querySelector("summary").textContent = `${d.errors.length} source(s) could not be loaded`;
@@ -250,10 +282,13 @@ function buildFilters() {
 
 function filtered() {
   const q = state.q.toLowerCase();
-  let list = state.tab === "saved" ? Object.values(saved).sort((a, b) => b.published - a.published) : state.items;
+  const personal = state.tab === "saved" || state.tab === "viewed";
+  let list = state.tab === "saved" ? Object.values(saved).sort((a, b) => b.published - a.published)
+    : state.tab === "viewed" ? Object.values(viewed).sort((a, b) => b.t - a.t).map(v => v.item)
+    : state.items.filter(i => !hiddenKeys.has(key(i)));
   return list.filter(i =>
-    (state.tab === "saved" || inRegion(i)) &&
-    (state.tab === "all" || state.tab === "saved" || i.type === state.tab) &&
+    (personal || inRegion(i)) &&
+    (state.tab === "all" || personal || i.type === state.tab) &&
     (!state.cat || i.category === state.cat) &&
     (!state.source || i.source === state.source) &&
     (!q || (i.title + " " + i.summary + " " + i.source).toLowerCase().includes(q)));
@@ -265,7 +300,7 @@ function card(i, idx) {
   const media = i.image
     ? `<a class="media" href="${esc(i.link)}" target="_blank" rel="noopener" data-open="${idx}"><img src="${esc(i.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">${isVid ? '<div class="play"><i></i></div>' : ""}</a>`
     : "";
-  return `<article class="post ${read[key(i)] ? "read" : ""}">
+  return `<article class="post ${read[key(i)] ? "read" : ""}" data-idx="${idx}">
     <div class="avatar" aria-hidden="true">${esc(initials(i.source))}</div>
     <div class="content">
       <div class="meta"><b>${esc(i.source)}</b><span class="time">${ago(i.published)}</span><span class="tag">· ${isVid ? "Video" : esc(i.category)}</span></div>
@@ -289,9 +324,10 @@ function setMenu(open) {
 function updateMenuLabel() {
   const region = {Philippines: "🇵🇭 Philippines", World: "🌍 World", "": "Everything"}[state.region];
   if (state.tab === "facebook") { $("#menuLabel").textContent = "Facebook · " + (fbPages[state.fbPage]?.name || ""); return; }
-  const type = {article: "Articles", video: "Videos", saved: "Saved"}[state.tab];
-  const parts = [state.tab === "saved" ? "Saved" : region, state.cat, state.tab !== "saved" && type, state.source, state.q && "“" + state.q + "”"].filter(Boolean);
-  if (parts.length > 1 && state.region && state.tab !== "saved") {  // a filter is on: flag + filters, e.g. "🇵🇭 Sports · Videos"
+  const type = {article: "Articles", video: "Videos"}[state.tab];
+  const personal = {saved: "Saved", viewed: "Viewed"}[state.tab];
+  const parts = [personal || region, state.cat, type, state.source, state.q && "“" + state.q + "”"].filter(Boolean);
+  if (parts.length > 1 && state.region && !personal) {  // a filter is on: flag + filters, e.g. "🇵🇭 Sports · Videos"
     const [, ...rest] = parts;
     $("#menuLabel").textContent = (state.region === "World" ? "🌍 " : "🇵🇭 ") + rest.join(" · ");
   } else {
@@ -323,15 +359,38 @@ function render() {
   view = filtered();
   const g = $("#grid");
   if (!view.length) {
-    g.innerHTML = `<div class="empty">${state.tab === "saved" ? "Nothing saved yet. Tap the bookmark on any story." : "No stories match."}</div>`;
+    const filtersOn = state.cat || state.source || state.q;
+    g.innerHTML = `<div class="empty">${
+      state.tab === "saved" ? "Nothing saved yet. Tap the bookmark on any story."
+      : state.tab === "viewed" ? "Nothing viewed yet. Stories you scroll past will show up here."
+      : filtersOn ? "No unread stories match." : "You’re all caught up. Stories you’ve already seen are in Viewed."}</div>`;
     return;
   }
-  g.innerHTML = view.slice(0, 300).map(card).join("");
+  const more = view.length - state.limit;
+  g.innerHTML = view.slice(0, state.limit).map(card).join("") +
+    (more > 0 ? `<button class="more" data-more>Show ${Math.min(more, 300)} more</button>` : "");
+  if (state.tab !== "viewed") g.querySelectorAll(".post").forEach(el => seenObserver.observe(el));
 }
+
+// ~1 second mostly on screen = viewed
+const seenTimers = new Map();
+const seenObserver = new IntersectionObserver(entries => {
+  for (const en of entries) {
+    const el = en.target;
+    const visible = en.isIntersecting && (en.intersectionRatio >= 0.6 || en.intersectionRect.height >= innerHeight * 0.5);
+    if (visible && !seenTimers.has(el)) {
+      const item = view[+el.dataset.idx];
+      seenTimers.set(el, setTimeout(() => { markViewed(item); seenObserver.unobserve(el); seenTimers.delete(el); }, 1000));
+    } else if (!visible && seenTimers.has(el)) {
+      clearTimeout(seenTimers.get(el)); seenTimers.delete(el);
+    }
+  }
+}, {threshold: [0, 0.25, 0.5, 0.6, 0.75, 1]});
 
 // Articles open through their real link (the browser does it); videos play here instead.
 function openStory(i, el, e) {
   read[key(i)] = 1; store.set("nd-read", read);
+  markViewed(i);
   el.closest(".post")?.classList.add("read");
   if (i.type === "video" && i.videoId) {
     e.preventDefault();
@@ -344,9 +403,11 @@ function openStory(i, el, e) {
 function closeModal() { $("#modal").classList.remove("open"); $("#player").src = ""; }
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-open],[data-save],[data-share],[data-c],[data-t],[data-r],[data-fb]");
+  const t = e.target.closest("[data-open],[data-save],[data-share],[data-c],[data-t],[data-r],[data-fb],[data-more]");
   if (!t) return;
   if (t.dataset.fb !== undefined) { state.fbPage = +t.dataset.fb; return render(); }
+  if (t.dataset.more !== undefined) { state.limit += 300; return render(); }
+  if (t.dataset.r !== undefined || t.dataset.t || t.classList.contains("chip")) state.limit = 300;
   if ((t.dataset.r !== undefined || t.dataset.t || t.classList.contains("chip")) && isPhone()) setMenu(false);
   if (t.dataset.r !== undefined) {
     state.region = t.dataset.r; state.cat = ""; state.source = "";
@@ -377,8 +438,8 @@ document.addEventListener("click", e => {
     });
   }
 });
-$("#q").addEventListener("input", e => { state.q = e.target.value; render(); });
-$("#source").addEventListener("change", e => { state.source = e.target.value; if (isPhone()) setMenu(false); render(); });
+$("#q").addEventListener("input", e => { state.q = e.target.value; state.limit = 300; render(); });
+$("#source").addEventListener("change", e => { state.source = e.target.value; state.limit = 300; if (isPhone()) setMenu(false); render(); });
 $("#menuBtn").addEventListener("click", e => { e.stopPropagation(); setMenu(!document.querySelector("header").classList.contains("open")); });
 $("#q").addEventListener("keydown", e => { if (e.key === "Enter") { e.target.blur(); if (isPhone()) setMenu(false); } });
 document.addEventListener("click", e => {  // tapping outside the open menu just closes it
@@ -393,6 +454,14 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") closeModal();
   if (e.key === "/" && document.activeElement !== $("#q")) { e.preventDefault(); $("#q").focus(); }
 });
+
+// Coming back to the app after 10+ minutes counts as opening it again
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); store.set("nd-viewed", viewed); return; }
+  if (hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000) load(true);
+});
+addEventListener("pagehide", () => store.set("nd-viewed", viewed));
 
 load();
 // The news is collected at 7 AM, 7 PM and 9 PM; the page quietly picks up the new batch.
