@@ -92,6 +92,13 @@
   .actions .iconbtn svg { width: 19px; height: 19px; }
   .actions .done { font-size: 12px; color: var(--muted); align-self: center; margin-left: 4px; }
 
+  /* Facebook tab */
+  .fb { padding: 14px 16px 0; }
+  .fb-pages { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .fb-frame { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; max-width: 500px; margin: 0 auto; }
+  .fb-frame iframe { display: block; border: 0; width: 100%; }
+  .fb-note { font-size: 12px; color: var(--muted); margin: 10px 0 0; text-align: center; }
+  .fb-note a { color: inherit; }
   .empty { text-align: center; padding: 80px 20px; color: var(--muted); }
   .errors { margin: 24px 16px; font-size: 12px; color: var(--muted); }
   .errors summary { cursor: pointer; }
@@ -150,6 +157,7 @@
         <button class="pill on" data-t="all">All</button>
         <button class="pill" data-t="article">Articles</button>
         <button class="pill" data-t="video">Videos</button>
+        <button class="pill" data-t="facebook">Facebook</button>
         <button class="pill" data-t="saved">Saved</button>
       </div>
       <label class="search">
@@ -176,7 +184,8 @@
 </div>
 
 <script>
-const state = { items: [], tab: "all", cat: "", source: "", q: "", region: localStorage.getItem("nd-region") ?? "Philippines" };
+let fbPages = [];
+const state = { fbPage: 0, items: [], tab: "all", cat: "", source: "", q: "", region: localStorage.getItem("nd-region") ?? "Philippines" };
 const inRegion = i => !state.region || (i.region || "World") === state.region;
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } },
@@ -213,6 +222,7 @@ async function load(force) {
     const r = await fetch("news.json?" + (force ? "refresh=1&" : "") + "t=" + Date.now());
     const d = await r.json();
     state.items = d.items;
+    fbPages = d.facebook || [];
     $("#status").textContent = `${d.count} stories from ${d.sources - d.errors.length}/${d.sources} sources · updated ${new Date(d.fetchedAt * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}` +
       (d.nextUpdate ? ` · next update ${new Date(d.nextUpdate * 1000).toLocaleString([], {weekday: new Date(d.nextUpdate * 1000).toDateString() === new Date().toDateString() ? undefined : "short", hour: "numeric", minute: "2-digit"})}` : "");
     const err = $("#errors");
@@ -278,6 +288,7 @@ function setMenu(open) {
 }
 function updateMenuLabel() {
   const region = {Philippines: "🇵🇭 Philippines", World: "🌍 World", "": "Everything"}[state.region];
+  if (state.tab === "facebook") { $("#menuLabel").textContent = "Facebook · " + (fbPages[state.fbPage]?.name || ""); return; }
   const type = {article: "Articles", video: "Videos", saved: "Saved"}[state.tab];
   const parts = [state.tab === "saved" ? "Saved" : region, state.cat, state.tab !== "saved" && type, state.source, state.q && "“" + state.q + "”"].filter(Boolean);
   if (parts.length > 1 && state.region && state.tab !== "saved") {  // a filter is on: flag + filters, e.g. "🇵🇭 Sports · Videos"
@@ -288,9 +299,27 @@ function updateMenuLabel() {
   }
 }
 
+function renderFacebook() {
+  const g = $("#grid");
+  const pg = fbPages[state.fbPage];
+  if (!pg) { g.innerHTML = '<div class="empty">No Facebook pages set up.</div>'; return; }
+  const width = Math.min(500, Math.max(280, g.clientWidth - 34));
+  const height = Math.max(520, innerHeight - document.querySelector("header").offsetHeight - 140);
+  const src = "https://www.facebook.com/plugins/page.php?" + new URLSearchParams({
+    href: pg.url, tabs: "timeline", width, height, small_header: "true", hide_cover: "true",
+    show_facepile: "false", adapt_container_width: "true", lazy: "true"});
+  g.innerHTML = `<div class="fb">
+    <div class="fb-pages">${fbPages.map((p, n) => `<button class="chip ${n === state.fbPage ? "on" : ""}" data-fb="${n}">${esc(p.name)}</button>`).join("")}</div>
+    <div class="fb-frame"><iframe title="${esc(pg.name)} on Facebook" src="${esc(src)}" width="${width}" height="${height}"
+      scrolling="yes" allow="encrypted-media; clipboard-write; web-share" loading="lazy"></iframe></div>
+    <p class="fb-note">Latest posts from ${esc(pg.name)}, shown by Facebook. <a href="${esc(pg.url)}" target="_blank" rel="noopener">Open on Facebook ↗</a></p>
+  </div>`;
+}
+
 let view = [];
 function render() {
   updateMenuLabel();
+  if (state.tab === "facebook") { view = []; return renderFacebook(); }
   view = filtered();
   const g = $("#grid");
   if (!view.length) {
@@ -315,8 +344,9 @@ function openStory(i, el, e) {
 function closeModal() { $("#modal").classList.remove("open"); $("#player").src = ""; }
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-open],[data-save],[data-share],[data-c],[data-t],[data-r]");
+  const t = e.target.closest("[data-open],[data-save],[data-share],[data-c],[data-t],[data-r],[data-fb]");
   if (!t) return;
+  if (t.dataset.fb !== undefined) { state.fbPage = +t.dataset.fb; return render(); }
   if ((t.dataset.r !== undefined || t.dataset.t || t.classList.contains("chip")) && isPhone()) setMenu(false);
   if (t.dataset.r !== undefined) {
     state.region = t.dataset.r; state.cat = ""; state.source = "";

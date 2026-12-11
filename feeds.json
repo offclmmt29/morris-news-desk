@@ -293,5 +293,23 @@
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCddiUEpeqJcYeBxX1IVBKvQ",
       "region": "World"
     }
+  ],
+  "facebook_pages": [
+    {
+      "name": "GMA News",
+      "url": "https://www.facebook.com/gmanews"
+    },
+    {
+      "name": "24 Oras",
+      "url": "https://www.facebook.com/24OrasGMA"
+    },
+    {
+      "name": "ABS-CBN News",
+      "url": "https://www.facebook.com/abscbnNEWS"
+    },
+    {
+      "name": "TV Patrol",
+      "url": "https://www.facebook.com/TVPatrolABSCBN"
+    }
   ]
 }

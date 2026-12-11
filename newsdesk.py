@@ -195,7 +195,8 @@ def collect(force=False):
     with _lock:
         if not force and _cache["data"]:
             return _cache["data"]
-    feeds = json.loads(FEEDS_FILE.read_text())["feeds"]
+    config = json.loads(FEEDS_FILE.read_text())
+    feeds = config["feeds"]
     items, errors = [], []
 
     def safe(f):
@@ -218,7 +219,8 @@ def collect(force=False):
             unique.append(i)
 
     data = {"fetchedAt": time.time(), "count": len(unique), "sources": len(feeds),
-            "errors": errors, "items": unique, "nextUpdate": _next_update["at"]}
+            "errors": errors, "items": unique, "nextUpdate": _next_update["at"],
+            "facebook": config.get("facebook_pages", [])}
     with _lock:
         _cache.update(time=time.time(), data=data)
     for e in errors:
